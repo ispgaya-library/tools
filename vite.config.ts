@@ -7,4 +7,7 @@ export default defineConfig({
   optimizeDeps: {
     include: ['@react-pdf/renderer'],
   },
+  build: {
+    chunkSizeWarningLimit: 3000,
+  },
 })

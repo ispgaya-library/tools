@@ -15,7 +15,7 @@ interface DragState {
 }
 
 export interface UseImageEditorReturn {
-  canvasRef: React.RefObject<HTMLCanvasElement | null>
+  canvasRef: React.RefObject<HTMLCanvasElement>
   imageLoaded: boolean
   zoom: number
   fileName: string | null
@@ -34,7 +34,7 @@ export function useImageEditor(): UseImageEditorReturn {
   const sourceImageRef = useRef<HTMLImageElement | null>(null)
   const logoRef = useRef<HTMLImageElement | null>(null)
   const [imageLoaded, setImageLoaded] = useState(false)
-  const [zoom, setZoom] = useState(imageEditorConfig.zoom.default)
+  const [zoom, setZoom] = useState<number>(imageEditorConfig.zoom.default)
   const [pan, setPan] = useState<PanOffset>({ x: 0, y: 0 })
   const [fileName, setFileName] = useState<string | null>(null)
   const dragStateRef = useRef<DragState>({
