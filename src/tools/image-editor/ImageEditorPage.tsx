@@ -52,7 +52,7 @@ function PageHeader() {
           <span className="w-6 h-px bg-white/30" />
           Tool
         </span>
-        <h1 className="text-3xl font-extrabold tracking-widest uppercase text-white">Image Editor</h1>
+        <h1 className="text-3xl font-extrabold tracking-widest uppercase text-white">website format</h1>
         <p className="text-white/40 text-xs tracking-wide mt-1">1020 × 574 · Gradient fade + ISPGAYA logo overlay · PNG download</p>
       </div>
     </div>

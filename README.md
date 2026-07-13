@@ -14,7 +14,7 @@ npm run dev      # starts dev server at http://localhost:5173
 | Tool | Route | Description |
 |---|---|---|
 | Name Tag Generator | `/name-tags` | Generate A6 PDF name tags for meetings |
-| Image Editor | `/image-editor` | Crop, zoom, apply branding overlay, download PNG |
+| website format | `/image-editor` | Crop, zoom, apply branding overlay, download PNG |
 
 ## Architecture
 

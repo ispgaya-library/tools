@@ -4,7 +4,8 @@ import { NavLink, useLocation } from 'react-router-dom'
 const navItems = [
   { label: 'Home', to: '/' },
   { label: 'Name Tags', to: '/name-tags' },
-  { label: 'Image Editor', to: '/image-editor' },
+  { label: 'Website format', to: '/image-editor' },
+  { label: 'Insta format', to: '/insta-editor' },
 ]
 
 export default function Navbar() {

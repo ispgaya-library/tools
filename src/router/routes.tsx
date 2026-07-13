@@ -3,6 +3,7 @@ import Navbar from '../components/Navbar'
 import HomePage from '../pages/HomePage'
 import NameTagsPage from '../tools/name-tags/NameTagsPage'
 import ImageEditorPage from '../tools/image-editor/ImageEditorPage'
+import InstaEditorPage from '../tools/insta-editor/InstaEditorPage'
 
 function RootLayout() {
   return (
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'name-tags', element: <NameTagsPage /> },
       { path: 'image-editor', element: <ImageEditorPage /> },
+      { path: 'insta-editor', element: <InstaEditorPage /> },
     ],
   },
 ], { basename: '/tools' })
