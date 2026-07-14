@@ -1,4 +1,5 @@
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer'
+import { useEffect } from 'react'
+import { usePDF } from '@react-pdf/renderer'
 import NameTagDocument from './NameTagDocument'
 import { useNameTags } from './useNameTags'
 
@@ -22,56 +23,119 @@ export default function NameTagsPage() {
     <div className="min-h-screen bg-slate-950 pt-16">
       <PageHeader />
 
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 grid grid-cols-1 xl:grid-cols-[400px_1fr] gap-8">
-        <aside className="space-y-px">
-          <AddAttendeePanel
-            draftName={draftName}
-            draftRole={draftRole}
-            onChangeName={setDraftName}
-            onChangeRole={setDraftRole}
-            onAdd={addAttendee}
-            onKeyDown={handleKeyDown}
-          />
-          <AttendeeList attendees={attendees} onRemove={removeAttendee} onClearAll={clearAll} />
+      {attendees.length > 0 ? (
+        <ActiveWorkspace
+          attendees={attendees}
+          draftName={draftName}
+          draftRole={draftRole}
+          onChangeName={setDraftName}
+          onChangeRole={setDraftRole}
+          onAdd={addAttendee}
+          onKeyDown={handleKeyDown}
+          onRemove={removeAttendee}
+          onClearAll={clearAll}
+        />
+      ) : (
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 grid grid-cols-1 xl:grid-cols-[400px_1fr] gap-8">
+          <aside className="space-y-px">
+            <AddAttendeePanel
+              draftName={draftName}
+              draftRole={draftRole}
+              onChangeName={setDraftName}
+              onChangeRole={setDraftRole}
+              onAdd={addAttendee}
+              onKeyDown={handleKeyDown}
+            />
+          </aside>
 
-          {attendees.length > 0 && (
-            <div className="pt-4">
-              <PDFDownloadLink
-                document={<NameTagDocument attendees={attendees} />}
-                fileName="name-tags-ispgaya.pdf"
-                className="flex items-center justify-center gap-3 w-full py-3.5 bg-white text-black text-xs font-semibold tracking-widest uppercase transition-transform hover:scale-[1.02] active:scale-[0.98]"
-              >
-                {(({ loading }: { loading: boolean }) => (
-                  <>
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    {loading ? 'Preparing…' : `Download PDF · ${attendees.length} tag${attendees.length > 1 ? 's' : ''}`}
-                  </>
-                )) as unknown as React.ReactNode}
-              </PDFDownloadLink>
-            </div>
-          )}
-        </aside>
-
-        <section className="hidden xl:flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-white/40 text-xs font-semibold tracking-widest uppercase">Live Preview</span>
-            {attendees.length === 0 && (
+          <section className="hidden xl:flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <span className="text-white/40 text-xs font-semibold tracking-widest uppercase">Live Preview</span>
               <span className="text-white/25 text-xs">Add attendees to see the preview</span>
-            )}
-          </div>
-          {attendees.length > 0 ? (
-            <div className="border border-white/10 flex-1 min-h-[500px] overflow-hidden">
-              <PDFViewer width="100%" height="100%" showToolbar={false}>
-                <NameTagDocument attendees={attendees} />
-              </PDFViewer>
             </div>
-          ) : (
             <EmptyPreview />
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ActiveWorkspace({
+  attendees,
+  draftName,
+  draftRole,
+  onChangeName,
+  onChangeRole,
+  onAdd,
+  onKeyDown,
+  onRemove,
+  onClearAll,
+}: {
+  attendees: ReturnType<typeof useNameTags>['attendees']
+  draftName: string
+  draftRole: string
+  onChangeName: (v: string) => void
+  onChangeRole: (v: string) => void
+  onAdd: () => void
+  onKeyDown: (e: React.KeyboardEvent) => void
+  onRemove: (id: string) => void
+  onClearAll: () => void
+}) {
+  const [instance, updateInstance] = usePDF({ document: <NameTagDocument attendees={attendees} /> })
+
+  useEffect(() => {
+    updateInstance(<NameTagDocument attendees={attendees} />)
+  }, [attendees, updateInstance])
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 grid grid-cols-1 xl:grid-cols-[400px_1fr] gap-8">
+      <aside className="space-y-px">
+        <AddAttendeePanel
+          draftName={draftName}
+          draftRole={draftRole}
+          onChangeName={onChangeName}
+          onChangeRole={onChangeRole}
+          onAdd={onAdd}
+          onKeyDown={onKeyDown}
+        />
+        <AttendeeList attendees={attendees} onRemove={onRemove} onClearAll={onClearAll} />
+
+        <div className="pt-4">
+          <a
+            href={instance.url || '#'}
+            download="name-tags-ispgaya.pdf"
+            className={`flex items-center justify-center gap-3 w-full py-3.5 bg-white text-black text-xs font-semibold tracking-widest uppercase transition-transform ${
+              instance.loading || !instance.url ? 'opacity-50 pointer-events-none' : 'hover:scale-[1.02] active:scale-[0.98]'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            {instance.loading ? 'Preparing…' : `Download PDF · ${attendees.length} tag${attendees.length > 1 ? 's' : ''}`}
+          </a>
+        </div>
+      </aside>
+
+      <section className="hidden xl:flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-white/40 text-xs font-semibold tracking-widest uppercase">Live Preview</span>
+        </div>
+        <div className="border border-white/10 flex-1 min-h-[500px] overflow-hidden bg-white">
+          {instance.url && !instance.loading ? (
+            <iframe
+              src={`${instance.url}#toolbar=0&navpanes=0`}
+              className="w-full h-full border-0 min-h-[500px]"
+              title="Name Tags Live Preview"
+            />
+          ) : (
+            <div className="w-full h-full min-h-[500px] flex flex-col items-center justify-center gap-3 bg-slate-950">
+              <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+              <p className="text-white/40 text-xs tracking-widest uppercase">Generating PDF Preview…</p>
+            </div>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

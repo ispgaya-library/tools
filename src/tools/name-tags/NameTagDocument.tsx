@@ -13,15 +13,22 @@ import type { Attendee, NameTagSettings } from './useNameTags'
 const FONT_SRC = `${typeof window !== 'undefined' ? window.location.origin : ''}${import.meta.env.BASE_URL}assets/OpenSans-VariableFont_wdth,wght.ttf`
 const LOGO_SRC = `${typeof window !== 'undefined' ? window.location.origin : ''}${import.meta.env.BASE_URL}assets/ispgaya-logo.png`
 
-Font.register({
-  family: 'Open Sans',
-  fonts: [
-    { src: FONT_SRC, fontWeight: 400 },
-    { src: FONT_SRC, fontWeight: 700 },
-  ],
-})
+let fontsRegistered = false
 
-Font.registerHyphenationCallback((word) => [word])
+function ensureFontsRegistered() {
+  if (fontsRegistered) return
+  fontsRegistered = true
+
+  Font.register({
+    family: 'Open Sans',
+    fonts: [
+      { src: FONT_SRC, fontWeight: 400 },
+      { src: FONT_SRC, fontWeight: 700 },
+    ],
+  })
+
+  Font.registerHyphenationCallback((word) => [word])
+}
 
 const { pdf, colors } = nameTagConfig
 
@@ -113,29 +120,14 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
   },
-  fauxBoldOverlay: {
+  fauxBoldLayer: {
     position: 'absolute',
     top: 0,
-    right: 0,
-    bottom: 0,
     left: 0,
+    right: 0,
+    width: '100%',
     display: 'flex',
     flexDirection: 'column',
-  },
-  fauxBoldLayerX: {
-    position: 'absolute',
-    top: 0,
-    right: -0.5,
-  },
-  fauxBoldLayerY: {
-    position: 'absolute',
-    top: 0.5,
-    right: 0,
-  },
-  fauxBoldLayerXY: {
-    position: 'absolute',
-    top: 0.5,
-    right: -0.5,
   },
   sloganBlock: {
     display: 'flex',
@@ -167,13 +159,18 @@ interface FauxBoldTextProps {
 }
 
 function FauxBoldText({ style, children }: FauxBoldTextProps) {
+  const textStyle = [style, { width: '100%' }]
   return (
     <View style={styles.fauxBoldContainer}>
-      <Text style={style}>{children}</Text>
-      <View style={styles.fauxBoldOverlay}>
-        <Text style={[style, styles.fauxBoldLayerX]}>{children}</Text>
-        <Text style={[style, styles.fauxBoldLayerY]}>{children}</Text>
-        <Text style={[style, styles.fauxBoldLayerXY]}>{children}</Text>
+      <Text style={textStyle}>{children}</Text>
+      <View style={[styles.fauxBoldLayer, { left: 0.4, top: 0 }]}>
+        <Text style={textStyle}>{children}</Text>
+      </View>
+      <View style={[styles.fauxBoldLayer, { left: 0, top: 0.4 }]}>
+        <Text style={textStyle}>{children}</Text>
+      </View>
+      <View style={[styles.fauxBoldLayer, { left: 0.4, top: 0.4 }]}>
+        <Text style={textStyle}>{children}</Text>
       </View>
     </View>
   )
@@ -181,21 +178,34 @@ function FauxBoldText({ style, children }: FauxBoldTextProps) {
 
 function getDynamicNameSize(name: string): number {
   const len = name.length
-  if (len <= 15) return 26
-  if (len <= 22) return 23
-  if (len <= 30) return 20
-  return 18
+  const maxWordLen = Math.max(...name.split(/\s+/).map((w) => w.length))
+  const wordBoundSize = maxWordLen > 14 ? Math.max(8, Math.floor((260 / (maxWordLen * 0.58)) * 10) / 10) : 26
+
+  let lenBoundSize = 23
+  if (len > 65) lenBoundSize = 11
+  else if (len > 45) lenBoundSize = 13.5
+  else if (len > 30) lenBoundSize = 16.5
+  else if (len > 22) lenBoundSize = 19
+  else if (len <= 15) lenBoundSize = 26
+
+  return Math.min(wordBoundSize, lenBoundSize)
 }
 
 function getDynamicRoleSize(role: string): number {
   const len = role.length
-  if (len <= 30) return 16
-  if (len <= 50) return 14
-  if (len <= 75) return 12.5
-  return 11
+  const maxWordLen = Math.max(...role.split(/\s+/).map((w) => w.length))
+  const wordBoundSize = maxWordLen > 22 ? Math.max(7, Math.floor((260 / (maxWordLen * 0.55)) * 10) / 10) : 16
+
+  let lenBoundSize = 16
+  if (len > 75) lenBoundSize = 10
+  else if (len > 50) lenBoundSize = 12
+  else if (len > 30) lenBoundSize = 14
+
+  return Math.min(wordBoundSize, lenBoundSize)
 }
 
 export default function NameTagDocument({ attendees }: NameTagDocumentProps) {
+  ensureFontsRegistered()
   const pairs: Attendee[][] = []
   for (let i = 0; i < attendees.length; i += pdf.cardsPerPage) {
     pairs.push(attendees.slice(i, i + pdf.cardsPerPage))
