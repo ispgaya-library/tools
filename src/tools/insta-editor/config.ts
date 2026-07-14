@@ -2,6 +2,7 @@ export const instaEditorConfig = {
   canvas: {
     outputWidth: 1080,
     outputHeight: 1440,
+    dpiScale: 1,
     previewMaxWidth: 540,
     previewMaxHeight: 720,
   },

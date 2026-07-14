@@ -57,7 +57,9 @@ export function useImageEditor(): UseImageEditorReturn {
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
-      const { outputWidth: W, outputHeight: H } = imageEditorConfig.canvas
+      const dpiScale = ('dpiScale' in imageEditorConfig.canvas ? imageEditorConfig.canvas.dpiScale : 1) as number
+      const W = imageEditorConfig.canvas.outputWidth * dpiScale
+      const H = imageEditorConfig.canvas.outputHeight * dpiScale
 
       const scaleToFill = Math.max(W / img.naturalWidth, H / img.naturalHeight)
       const drawW = img.naturalWidth * scaleToFill * currentZoom
@@ -66,10 +68,15 @@ export function useImageEditor(): UseImageEditorReturn {
       const baseX = (W - drawW) / 2
       const baseY = (H - drawH) / 2
 
-      const clampedX = Math.min(0, Math.max(W - drawW, baseX + currentPan.x))
-      const clampedY = Math.min(0, Math.max(H - drawH, baseY + currentPan.y))
+      const previewScaleRatio = imageEditorConfig.canvas.outputWidth / imageEditorConfig.canvas.previewMaxWidth
+      const panScaleFactor = canvas.clientWidth ? (W / canvas.clientWidth) : (dpiScale * previewScaleRatio)
+
+      const clampedX = Math.min(0, Math.max(W - drawW, baseX + currentPan.x * panScaleFactor))
+      const clampedY = Math.min(0, Math.max(H - drawH, baseY + currentPan.y * panScaleFactor))
 
       ctx.clearRect(0, 0, W, H)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(img, clampedX, clampedY, drawW, drawH)
 
       const { gradientHeightFraction, gradientStartOpacity, gradientEndOpacity } = imageEditorConfig.overlay
@@ -82,23 +89,38 @@ export function useImageEditor(): UseImageEditorReturn {
       ctx.fillRect(0, gradY, W, gradH)
 
       const logo = logoRef.current
-      if (logo) {
+      if (logo && logo.naturalWidth > 0 && logo.naturalHeight > 0) {
         const logoW = W * imageEditorConfig.logo.widthFraction
-        
         const logoH = (logo.naturalHeight / logo.naturalWidth) * logoW
         const logoX = W - logoW - W * imageEditorConfig.logo.rightMarginFraction
         const logoY = H - logoH - H * imageEditorConfig.logo.bottomMarginFraction
 
         const offscreen = document.createElement('canvas')
-        offscreen.width = Math.ceil(logoW)
-        offscreen.height = Math.ceil(logoH)
+        offscreen.width = logo.naturalWidth
+        offscreen.height = logo.naturalHeight
         const offCtx = offscreen.getContext('2d')!
-        offCtx.drawImage(logo, 0, 0, Math.ceil(logoW), Math.ceil(logoH))
+        offCtx.drawImage(logo, 0, 0, logo.naturalWidth, logo.naturalHeight)
         offCtx.globalCompositeOperation = 'source-in'
         offCtx.fillStyle = '#ffffff'
-        offCtx.fillRect(0, 0, Math.ceil(logoW), Math.ceil(logoH))
+        offCtx.fillRect(0, 0, logo.naturalWidth, logo.naturalHeight)
 
-        ctx.drawImage(offscreen, logoX, logoY, logoW, logoH)
+        let currentCanvas = offscreen
+        while (currentCanvas.width > logoW * 2 && currentCanvas.height > logoH * 2) {
+          const stepW = Math.max(Math.floor(currentCanvas.width / 2), Math.ceil(logoW))
+          const stepH = Math.max(Math.floor(currentCanvas.height / 2), Math.ceil(logoH))
+          const stepCanvas = document.createElement('canvas')
+          stepCanvas.width = stepW
+          stepCanvas.height = stepH
+          const stepCtx = stepCanvas.getContext('2d')!
+          stepCtx.imageSmoothingEnabled = true
+          stepCtx.imageSmoothingQuality = 'high'
+          stepCtx.drawImage(currentCanvas, 0, 0, stepW, stepH)
+          currentCanvas = stepCanvas
+        }
+
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(currentCanvas, logoX, logoY, logoW, logoH)
       }
     },
     [],
@@ -118,8 +140,9 @@ export function useImageEditor(): UseImageEditorReturn {
     if (imageLoaded) {
       const canvas = canvasRef.current
       if (canvas) {
-        canvas.width = imageEditorConfig.canvas.outputWidth
-        canvas.height = imageEditorConfig.canvas.outputHeight
+        const dpiScale = ('dpiScale' in imageEditorConfig.canvas ? imageEditorConfig.canvas.dpiScale : 1) as number
+        canvas.width = imageEditorConfig.canvas.outputWidth * dpiScale
+        canvas.height = imageEditorConfig.canvas.outputHeight * dpiScale
       }
       redraw()
     }
@@ -133,8 +156,9 @@ export function useImageEditor(): UseImageEditorReturn {
         sourceImageRef.current = img
         const canvas = canvasRef.current
         if (canvas) {
-          canvas.width = imageEditorConfig.canvas.outputWidth
-          canvas.height = imageEditorConfig.canvas.outputHeight
+          const dpiScale = ('dpiScale' in imageEditorConfig.canvas ? imageEditorConfig.canvas.dpiScale : 1) as number
+          canvas.width = imageEditorConfig.canvas.outputWidth * dpiScale
+          canvas.height = imageEditorConfig.canvas.outputHeight * dpiScale
         }
         const resetPan = { x: 0, y: 0 }
         const resetZoom = imageEditorConfig.zoom.default

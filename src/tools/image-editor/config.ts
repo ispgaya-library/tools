@@ -2,6 +2,7 @@ export const imageEditorConfig = {
   canvas: {
     outputWidth: 1020,
     outputHeight: 574,
+    dpiScale: 1,
     previewMaxWidth: 1020,
     previewMaxHeight: 574,
   },
@@ -12,8 +13,8 @@ export const imageEditorConfig = {
   },
   logo: {
     path: () => `${import.meta.env.BASE_URL}assets/ispgaya-logo.png`,
-    rightMarginFraction: 0.03,
-    bottomMarginFraction: 0.06,
+    rightMarginFraction: 0.025,
+    bottomMarginFraction: 0.035,
     widthFraction: 0.12,
   },
   zoom: {

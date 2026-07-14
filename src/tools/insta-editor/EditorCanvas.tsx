@@ -18,6 +18,7 @@ export default function EditorCanvas({ editor }: EditorCanvasProps) {
   if (!imageLoaded) return null
 
   const { previewMaxWidth, previewMaxHeight, outputWidth, outputHeight } = instaEditorConfig.canvas
+  const dpiScale = ('dpiScale' in instaEditorConfig.canvas ? instaEditorConfig.canvas.dpiScale : 1) as number
 
   return (
     <div
@@ -26,8 +27,8 @@ export default function EditorCanvas({ editor }: EditorCanvasProps) {
     >
       <canvas
         ref={canvasRef}
-        width={outputWidth}
-        height={outputHeight}
+        width={outputWidth * dpiScale}
+        height={outputHeight * dpiScale}
         style={{
           display: 'block',
           width: '100%',
